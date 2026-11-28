@@ -213,11 +213,11 @@ async function setTeacher(id,status){
  const key=d+"_"+id,ref=doc(db,COL,key),st=$("startTime").value,tol=tolOf();
  try{
   const c=configs[d]||{};
-  if((c.start||"")!==st||Number(c.tol||0)!==tol){await setDoc(doc(db,CFG,d),{date:d,start:st,tol});cfgDirty=false}
+  if(st&&((c.start||"")!==st||Number(c.tol||0)!==tol)){await setDoc(doc(db,CFG,d),{date:d,start:st,tol});cfgDirty=false}
   if(!marks[key])await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
   await updateDoc(ref,{teacherStatus:status});
-  if(!(await publishAtual(d,st,tol)))return;
-  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(st?", início "+st+", tolerância "+tol+" min":"")+").",true);
+  if(st&&!(await publishAtual(d,st,tol)))return;
+  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(st?", início "+st+", tolerância "+tol+" min":"")+")."+(st?"":" Defina o início da aula para os estudantes verem o horário."),true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
 async function clearRecord(id){
@@ -230,7 +230,9 @@ async function clearRecord(id){
 async function saveConfig(silent){
  const d=$("historyDate").value;
  if(!d){cfgSay("Escolha a data da aula.",false);return}
- const st=$("startTime").value,tol=tolOf();if(document.activeElement!==$("tol"))$("tol").value=tol;
+ const st=$("startTime").value,tol=tolOf();
+ if(!st){if(silent!==true)cfgSay("Escreva primeiro a hora no campo «Início da aula» (hora, minutos e AM/PM) e depois clique em Guardar.",false);return}
+ if(document.activeElement!==$("tol"))$("tol").value=tol;
  try{
   await setDoc(doc(db,CFG,d),{date:d,start:st,tol});
   cfgDirty=false;
@@ -242,7 +244,7 @@ let cfgTimer;
 const markDirty=()=>{cfgDirty=true};
 const autoSave=ms=>{clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>saveConfig(true),ms)};
 ["startTime","tol"].forEach(id=>{
- $(id).addEventListener("input",()=>{markDirty();autoSave(1200)});
+ $(id).addEventListener("input",markDirty);
  $(id).addEventListener("change",()=>{markDirty();autoSave(400)});
 });
 
