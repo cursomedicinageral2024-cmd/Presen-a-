@@ -34,6 +34,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="date">Data</label><input id="date" type="date" disabled></div>
 <div><label for="time">Hora</label><input id="time" type="time" disabled></div>
 <div><label for="startShow">Início da aula</label><input id="startShow" type="time" disabled></div>
+<div><label for="tolShow">Tolerância de atraso (min)</label><input id="tolShow" type="text" disabled></div>
 </div><p id="stuInfo" class="note"></p><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
 <p id="studentMsg" class="note"></p>
 </div>
@@ -51,6 +52,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="classSelect">Aula registada</label><select id="classSelect" onchange="pickClass()"></select></div>
 <div><label for="search">Pesquisar estudante</label><input id="search" oninput="renderHistory()" placeholder="Nome"></div>
 <div><label for="startTime">Início da aula</label><input id="startTime" type="time"></div>
+<div><label for="tol">Tolerância de atraso (minutos)</label><input id="tol" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
 <div><button onclick="saveConfig(false)">Guardar horário da aula</button></div>
 </div>
 <p id="cfgMsg" class="note"></p>
@@ -99,6 +101,7 @@ let atualErr=false;
 const tick=()=>{
  $("date").value=curDate();$("time").value=curTime();
  $("startShow").value=atualOk()&&atual.start?atual.start:"";
+ $("tolShow").value=atualOk()&&atual.start?String(Number(atual.tol)||0):"";
  $("stuInfo").textContent=atualErr?"Sem permissão para receber o horário do docente.":(atualOk()&&atual.date!==today()?"Data definida pelo docente.":"");
 };tick();setInterval(tick,20000);
 try{onSnapshot(doc(db,"config","atual"),sn=>{atualErr=false;atual=sn.exists()?sn.data():null;tick()},()=>{atualErr=true;tick()})}catch(e){}
@@ -184,7 +187,7 @@ onAuthStateChanged(auth,u=>{
 const toMin=t=>{const p=(t||"").split(":");return (+p[0])*60+(+p[1]||0)};
 function srvTime(r){return r&&r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toTimeString().slice(0,5):(r&&r.time)||""}
 const isMarked=r=>!!(r&&r.studentStatus==="Presente");
-function isLate(d,t){const c=configs[d];return !!(c&&c.start&&t&&toMin(t)>toMin(c.start))}
+function isLate(d,t){const c=configs[d];return !!(c&&c.start&&t&&toMin(t)>toMin(c.start)+Number(c.tol||0))}
 function stateOf(id,d){
  const r=marks[d+"_"+id];
  if(r&&r.teacherStatus&&r.teacherStatus!=="Pendente")return r.teacherStatus;
@@ -196,24 +199,25 @@ function cum(id,d,ds){let n=0,p=0,l=0,a=0;ds.forEach(x=>{if(x>d)return;n++;const
 function summary(){const ds=classDates(),n=ds.length;return STUDENTS.map(s=>{let p=0,l=0,a=0;ds.forEach(d=>{const st=stateOf(s.id,d);if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++});return{s,n,p,l,a,part:p+l,pct:n?Math.round((p+l)/n*100):0}})}
 
 // ---------- Ações do docente ----------
-async function publishAtual(d,st){
- try{await setDoc(doc(db,CFG,"atual"),{date:d,start:st,publishedOn:today(),updatedAt:serverTimestamp()})}
+async function publishAtual(d,st,tol){
+ try{await setDoc(doc(db,CFG,"atual"),{date:d,start:st,tol,publishedOn:today(),updatedAt:serverTimestamp()})}
  catch(e){cfgSay("Gravado, mas não foi possível actualizar o painel do estudante: "+errTxt(e),false);return false}
  return true;
 }
+const tolOf=()=>Math.max(0,Math.round(Number($("tol").value)||0));
 function cfgSay(t,ok){const m=$("cfgMsg");m.textContent=t;m.className=ok?"ok":"error"}
 const errTxt=e=>e&&e.code==="permission-denied"?"Sem permissão para gravar. Confirme que a sessão do docente está activa e que as regras do Firestore permitem escrever nas colecções 'config' e 'presencas'.":"Erro: "+(e&&e.message||e);
 async function setTeacher(id,status){
  // lê já os valores do ecrã (a actualização em tempo real podia repô-los)
  const d=$("historyDate").value;if(!d){cfgSay("Escolha a data da aula.",false);return}
- const key=d+"_"+id,ref=doc(db,COL,key),st=$("startTime").value;
+ const key=d+"_"+id,ref=doc(db,COL,key),st=$("startTime").value,tol=tolOf();
  try{
   const c=configs[d]||{};
-  if((c.start||"")!==st){await setDoc(doc(db,CFG,d),{date:d,start:st});cfgDirty=false}
+  if((c.start||"")!==st||Number(c.tol||0)!==tol){await setDoc(doc(db,CFG,d),{date:d,start:st,tol});cfgDirty=false}
   if(!marks[key])await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
   await updateDoc(ref,{teacherStatus:status});
-  if(!(await publishAtual(d,st)))return;
-  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(st?", início "+st:"")+").",true);
+  if(!(await publishAtual(d,st,tol)))return;
+  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(st?", início "+st+", tolerância "+tol+" min":"")+").",true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
 async function clearRecord(id){
@@ -226,26 +230,27 @@ async function clearRecord(id){
 async function saveConfig(silent){
  const d=$("historyDate").value;
  if(!d){cfgSay("Escolha a data da aula.",false);return}
- const st=$("startTime").value;
+ const st=$("startTime").value,tol=tolOf();if(document.activeElement!==$("tol"))$("tol").value=tol;
  try{
-  await setDoc(doc(db,CFG,d),{date:d,start:st});
+  await setDoc(doc(db,CFG,d),{date:d,start:st,tol});
   cfgDirty=false;
-  if(!(await publishAtual(d,st)))return;
-  cfgSay("Guardado e enviado aos estudantes: "+(st||"sem hora")+" ("+d+").",true);
+  if(!(await publishAtual(d,st,tol)))return;
+  cfgSay("Guardado e enviado aos estudantes: "+(st||"sem hora")+(st?", tolerância "+tol+" min":"")+" ("+d+").",true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
 let cfgTimer;
 const markDirty=()=>{cfgDirty=true};
-["startTime"].forEach(id=>{
- $(id).addEventListener("input",markDirty);
- $(id).addEventListener("change",()=>{cfgDirty=true;clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>saveConfig(true),400)});
+const autoSave=ms=>{clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>saveConfig(true),ms)};
+["startTime","tol"].forEach(id=>{
+ $(id).addEventListener("input",()=>{markDirty();autoSave(1200)});
+ $(id).addEventListener("change",()=>{markDirty();autoSave(400)});
 });
 
 // ---------- Visualização ----------
 function renderHistory(){
  if(!loggedIn)return;
  const d=$("historyDate").value,q=$("search").value.toLowerCase(),ds=classDates(),ae=document.activeElement,c=configs[d]||{};
- if(!cfgDirty)$("startTime").value=c.start||""
+ if(!cfgDirty){$("startTime").value=c.start||"";$("tol").value=c.tol??0}
  let p=0,l=0,a=0,html="";
  STUDENTS.forEach(s=>{
   const r=marks[d+"_"+s.id],st=stateOf(s.id,d),cu=cum(s.id,d,ds);
