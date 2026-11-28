@@ -33,7 +33,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="studentSelect">Estudante</label><select id="studentSelect" onchange="clearMsg()"><option value="">Selecione o seu nome</option></select></div>
 <div><label for="date">Data</label><input id="date" type="date" disabled></div>
 <div><label for="time">Hora</label><input id="time" type="time" disabled></div>
-</div><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
+</div><p id="stuInfo" class="note"></p><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
 <p id="studentMsg" class="note"></p>
 </div>
 </section>
@@ -51,8 +51,10 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="search">Pesquisar estudante</label><input id="search" oninput="renderHistory()" placeholder="Nome"></div>
 <div><label for="startTime">Hora de início da aula</label><input id="startTime" type="time"></div>
 <div><label for="tol">Tolerância (minutos)</label><input id="tol" type="number" min="0" value="0"></div>
-<div><button onclick="saveConfig()">Guardar horário da aula</button></div>
+<div><label for="markTime">Hora da marcação (docente)</label><input id="markTime" type="time" oninput="setMarkEdited()"></div>
+<div><button onclick="saveConfig(false)">Guardar horário da aula</button></div>
 </div>
+<p id="cfgMsg" class="note"></p>
 <div class="grid"><button onclick="exportDateCSV()">Exportar data selecionada</button><button class="secondary" onclick="exportAllCSV()">Exportar todo o histórico</button></div>
 <div class="grid"><button class="teal" onclick="exportSummaryCSV()">Exportar resumo geral (por estudante)</button><button class="danger" onclick="logout()">Terminar sessão</button></div></div>
 
@@ -86,11 +88,22 @@ try{await setPersistence(auth,browserSessionPersistence);if(auth.authStateReady)
  if(auth.currentUser&&!ok)await signOut(auth);}catch(e){}
 const $=id=>document.getElementById(id);
 const COL="presencas",CFG="config",REL="relatorio_final",MIN_ASSID=75,SEMESTRE="2.º Semestre";
-let marks={},configs={},rels={},unsubs=[],loggedIn=false,followToday=true;
+let marks={},configs={},rels={},unsubs=[],loggedIn=false,followToday=true,cfgDirty=false;
 
 function today(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
-const tick=()=>{$("date").value=today();$("time").value=new Date().toTimeString().slice(0,5)};tick();setInterval(tick,20000);
+// Data/hora do painel do estudante: seguem o que o docente definiu ao marcar (só se for de hoje); senão, o relógio normal
+let atual=null;
+const atualOk=()=>!!(atual&&atual.publishedOn===today());
+const curDate=()=>atualOk()&&atual.date?atual.date:today();
+const curTime=()=>atualOk()&&atual.time?atual.time:new Date().toTimeString().slice(0,5);
+const tick=()=>{
+ $("date").value=curDate();$("time").value=curTime();
+ $("stuInfo").textContent=atualOk()&&(atual.date!==today()||atual.time)?"Data/hora definidas pelo docente.":"";
+};tick();setInterval(tick,20000);
+try{onSnapshot(doc(db,"config","atual"),sn=>{atual=sn.exists()?sn.data():null;tick()},()=>{})}catch(e){}
 $("historyDate").value=today();
+let markTimeEdited=false;
+const tickMark=()=>{if(!markTimeEdited&&document.activeElement!==$("markTime"))$("markTime").value=new Date().toTimeString().slice(0,5)};tickMark();setInterval(tickMark,20000);
 STUDENTS.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.id+" — "+s.name;$("studentSelect").appendChild(o)});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -123,7 +136,7 @@ function rememberMark(key,t){try{const o=markedLocal();o[key]=t;localStorage.set
 async function markAttendance(){
  const id=Number($("studentSelect").value),msg=$("studentMsg");
  if(!id){alert("Selecione o estudante.");return}
- const d=today(),t=new Date().toTimeString().slice(0,5),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
+ const d=curDate(),t=curTime(),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
  if(markedLocal()[key]){
   msg.textContent=nome+" já marcou presença hoje. Não é possível marcar duas vezes.";msg.className="error";$("studentSelect").value="";return;
  }
@@ -170,7 +183,7 @@ onAuthStateChanged(auth,u=>{
 
 // ---------- Lógica de presenças ----------
 const toMin=t=>{const p=(t||"").split(":");return (+p[0])*60+(+p[1]||0)};
-function srvTime(r){return r&&r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toTimeString().slice(0,5):(r&&r.time)||""}
+function srvTime(r){if(r&&r.teacherTime)return r.teacherTime;return r&&r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toTimeString().slice(0,5):(r&&r.time)||""}
 const isMarked=r=>!!(r&&r.studentStatus==="Presente");
 function isLate(d,t){const c=configs[d];return !!(c&&c.start&&t&&toMin(t)>toMin(c.start)+Number(c.tol||0))}
 function stateOf(id,d){
@@ -184,12 +197,29 @@ function cum(id,d,ds){let n=0,p=0,l=0,a=0;ds.forEach(x=>{if(x>d)return;n++;const
 function summary(){const ds=classDates(),n=ds.length;return STUDENTS.map(s=>{let p=0,l=0,a=0;ds.forEach(d=>{const st=stateOf(s.id,d);if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++});return{s,n,p,l,a,part:p+l,pct:n?Math.round((p+l)/n*100):0}})}
 
 // ---------- Ações do docente ----------
+async function publishAtual(d,mt,st,tol){
+ try{await setDoc(doc(db,CFG,"atual"),{date:d,time:markTimeEdited&&mt?mt:"",start:st,tol,publishedOn:today(),updatedAt:serverTimestamp()})}
+ catch(e){cfgSay("Gravado, mas não foi possível actualizar o painel do estudante: "+errTxt(e),false);return false}
+ return true;
+}
+function cfgSay(t,ok){const m=$("cfgMsg");m.textContent=t;m.className=ok?"ok":"error"}
+const errTxt=e=>e&&e.code==="permission-denied"?"Sem permissão para gravar. Confirme que a sessão do docente está activa e que as regras do Firestore permitem escrever nas colecções 'config' e 'presencas'.":"Erro: "+(e&&e.message||e);
 async function setTeacher(id,status){
- const d=$("historyDate").value,key=d+"_"+id,ref=doc(db,COL,key);
+ // lê já os valores do ecrã (a actualização em tempo real podia repô-los)
+ const d=$("historyDate").value;if(!d){cfgSay("Escolha a data da aula.",false);return}
+ const key=d+"_"+id,ref=doc(db,COL,key),mt=$("markTime").value,st=$("startTime").value,tol=Math.max(0,Math.round(Number($("tol").value)||0));
  try{
-  if(!marks[key])await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
-  await updateDoc(ref,{teacherStatus:status});
- }catch(e){alert("Erro: "+e.message)}
+  const c=configs[d]||{};
+  if((c.start||"")!==st||Number(c.tol||0)!==tol){await setDoc(doc(db,CFG,d),{date:d,start:st,tol});cfgDirty=false}
+  const r=marks[key],stuMarked=isMarked(r);
+  if(!r)await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
+  // a hora do docente só substitui a do estudante se foi alterada à mão ou se o estudante não marcou
+  const useTime=mt&&(markTimeEdited||!stuMarked);
+  await updateDoc(ref,{teacherStatus:status,...(useTime?{teacherTime:mt}:{})});
+  await publishAtual(d,mt,st,tol);
+  if($("cfgMsg").className==="error"&&$("cfgMsg").textContent.startsWith("Gravado, mas"))return;
+  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(useTime?", "+mt:"")+"; início "+(st||"—")+", tolerância "+tol+" min).",true);
+ }catch(e){cfgSay(errTxt(e),false)}
 }
 async function clearRecord(id){
  const key=$("historyDate").value+"_"+id,r=marks[key];if(!r)return;
@@ -198,18 +228,30 @@ async function clearRecord(id){
   else await deleteDoc(doc(db,COL,key));
  }catch(e){alert("Erro: "+e.message)}
 }
-async function saveConfig(){
+async function saveConfig(silent){
  const d=$("historyDate").value;
- try{await setDoc(doc(db,CFG,d),{date:d,start:$("startTime").value,tol:Number($("tol").value||0)});alert("Horário guardado.")}
- catch(e){alert("Erro: "+e.message)}
+ if(!d){cfgSay("Escolha a data da aula.",false);return}
+ const st=$("startTime").value,tol=Math.max(0,Math.round(Number($("tol").value)||0));
+ try{
+  await setDoc(doc(db,CFG,d),{date:d,start:st,tol});
+  cfgDirty=false;$("tol").value=tol;
+  const okPub=await publishAtual(d,$("markTime").value,st,tol);
+  if(!okPub)return;
+  cfgSay("Horário guardado para "+d+": início "+(st||"—")+", tolerância "+tol+" min.",true);
+ }catch(e){cfgSay(errTxt(e),false)}
 }
+let cfgTimer;
+const markDirty=()=>{cfgDirty=true};
+["startTime","tol"].forEach(id=>{
+ $(id).addEventListener("input",markDirty);
+ $(id).addEventListener("change",()=>{cfgDirty=true;clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>saveConfig(true),400)});
+});
 
 // ---------- Visualização ----------
 function renderHistory(){
  if(!loggedIn)return;
  const d=$("historyDate").value,q=$("search").value.toLowerCase(),ds=classDates(),ae=document.activeElement,c=configs[d]||{};
- if(ae!==$("startTime"))$("startTime").value=c.start||"";
- if(ae!==$("tol"))$("tol").value=c.tol??0;
+ if(!cfgDirty){$("startTime").value=c.start||"";$("tol").value=c.tol??0}
  let p=0,l=0,a=0,html="";
  STUDENTS.forEach(s=>{
   const r=marks[d+"_"+s.id],st=stateOf(s.id,d),cu=cum(s.id,d,ds);
@@ -226,7 +268,7 @@ function renderClassSelect(){
  const sel=$("classSelect");if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
  const n=ds.indexOf(cur);$("regTitle").textContent=n>=0?"Registo da aula nº "+(n+1)+" — "+cur:"Registo de nova aula — "+cur;
 }
-function pickDate(){followToday=($("historyDate").value===today());renderHistory()}
+function pickDate(){cfgDirty=false;$("cfgMsg").textContent="";followToday=($("historyDate").value===today());renderHistory()}
 function pickClass(){$("historyDate").value=$("classSelect").value;pickDate()}
 setInterval(()=>{if(followToday&&$("historyDate").value!==today()){$("historyDate").value=today();renderHistory()}},30000);
 
@@ -278,5 +320,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{setMarkEdited:()=>{markTimeEdited=true},studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
