@@ -25,12 +25,17 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div class="card"><div class="tabs"><button id="tabE" class="on" onclick="showTab('student')">Área do Estudante</button><button id="tabD" onclick="showTab('teacher')">Área do Docente</button></div></div>
 
 <section id="student" class="card">
+<div id="studentGate"><h2>Acesso do estudante</h2><p class="note">Introduza a senha da aula para poder marcar presença.</p>
+<label for="studentPass">Senha</label><input id="studentPass" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')studentUnlock()">
+<button onclick="studentUnlock()">Entrar</button><p id="gateMsg" class="note"></p></div>
+<div id="studentForm" class="hidden">
 <h2>Marcar presença</h2><div class="grid">
 <div><label for="studentSelect">Estudante</label><select id="studentSelect" onchange="clearMsg()"><option value="">Selecione o seu nome</option></select></div>
 <div><label for="date">Data</label><input id="date" type="date" disabled></div>
 <div><label for="time">Hora</label><input id="time" type="time" disabled></div>
 </div><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
 <p id="studentMsg" class="note"></p>
+</div>
 </section>
 
 <section id="teacher" class="hidden">
@@ -93,11 +98,24 @@ function showTab(t){
  $("student").classList.toggle("hidden",t!=="student");$("teacher").classList.toggle("hidden",t!=="teacher");
  $("tabE").classList.toggle("on",t==="student");$("tabD").classList.toggle("on",t==="teacher");
  if(t==="student"&&auth.currentUser)logout();
+ if(t==="teacher")studentLock();
 }
 // Ao recarregar ou sair da página, a sessão do docente termina
-window.addEventListener("pagehide",()=>{try{sessionStorage.removeItem("docente_ok")}catch(e){}});
+window.addEventListener("pagehide",()=>{try{sessionStorage.removeItem("docente_ok");sessionStorage.removeItem("estudante_ok")}catch(e){}});
 
 // ---------- Estudante ----------
+const STUDENT_PASS="med2024"; // <- altere aqui a senha dos estudantes
+let studentOk=false;try{studentOk=sessionStorage.getItem("estudante_ok")==="1"}catch(e){}
+function renderGate(){$("studentGate").classList.toggle("hidden",studentOk);$("studentForm").classList.toggle("hidden",!studentOk)}
+function studentUnlock(){
+ const m=$("gateMsg");
+ if($("studentPass").value===STUDENT_PASS){
+  studentOk=true;try{sessionStorage.setItem("estudante_ok","1")}catch(e){}
+  $("studentPass").value="";m.textContent="";m.className="note";renderGate();
+ }else{m.textContent="Senha incorrecta.";m.className="error";$("studentPass").value=""}
+}
+function studentLock(){studentOk=false;try{sessionStorage.removeItem("estudante_ok")}catch(e){}$("studentSelect").value="";clearMsg();renderGate()}
+renderGate();
 function clearMsg(){const m=$("studentMsg");m.textContent="";m.className="note"}
 const LSK="presenca_marcados";
 function markedLocal(){try{return JSON.parse(localStorage.getItem(LSK)||"{}")}catch(e){return {}}}
@@ -260,5 +278,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
