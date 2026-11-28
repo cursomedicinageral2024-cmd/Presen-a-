@@ -1,254 +1,148 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Presença Online — Medicina Interna</title>
 <style>
-:root{--bg:#f4f7fb;--fg:#172033;--card:#fff;--pri:#174a7e;--line:#e5e7eb;--mut:#64748b;--th:#eef2f7;--inp:#cbd5e1}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--pri:#2f6fb3;--line:#334155;--mut:#94a3b8;--th:#273449;--inp:#475569}}
-:root[data-theme="dark"]{--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--pri:#2f6fb3;--line:#334155;--mut:#94a3b8;--th:#273449;--inp:#475569}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:var(--bg);color:var(--fg)}
-header{background:#174a7e;color:#fff;padding:20px;text-align:center}
-main{max-width:1150px;margin:20px auto;padding:0 16px}.card{background:var(--card);padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 9px #0002}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-input,select,button{width:100%;padding:11px;border:1px solid var(--inp);border-radius:8px;background:var(--card);color:var(--fg);font-size:15px}
-button{background:var(--pri);color:#fff;border:0;font-weight:bold;cursor:pointer;margin-top:8px}.danger{background:#b42318}.secondary{background:#64748b}
-.tabs{display:flex;gap:8px}.tabs button{width:auto;margin:0;padding:10px 18px;opacity:.65}.tabs button.on{opacity:1}
-.hidden{display:none}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.stat{text-align:center;background:var(--card);padding:14px;border-radius:10px}.stat b{display:block;font-size:24px}
-.table{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:820px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{background:var(--th)}
-td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
-.badge{padding:4px 8px;border-radius:14px;font-size:12px;font-weight:bold}.presente{background:#dcfce7;color:#166534}.ausente{background:#fee2e2;color:#991b1b}.pendente{background:#fef3c7;color:#92400e}.atrasado{background:#ffedd5;color:#9a3412}
-.note{font-size:13px;color:var(--mut)}.ok{background:#ecfdf3;padding:10px;border-radius:8px;color:#166534}.error{background:#fef2f2;padding:10px;border-radius:8px;color:#991b1b}
-.pill{font-size:12px;padding:3px 9px;border-radius:12px;background:#ffffff33;display:inline-block;margin-top:8px}
+body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#172033}header{background:#174a7e;color:#fff;padding:20px;text-align:center}
+main{max-width:1150px;margin:20px auto;padding:0 14px}.card{background:#fff;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 9px #0001}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}input,select,button{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+button{background:#174a7e;color:#fff;border:0;font-weight:bold;cursor:pointer;margin-top:8px}.danger{background:#b42318}.secondary{background:#64748b}
+.tabs{display:flex;gap:8px}.tabs button{width:auto;padding:10px 18px;margin-top:0}.hidden{display:none}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{text-align:center;background:#fff;padding:14px;border-radius:10px}.stat b{display:block;font-size:24px}.table{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}th,td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#eef2f7}
+td button{width:auto;padding:7px 10px;margin:0 4px 0 0}
+.badge{padding:4px 8px;border-radius:14px;font-size:12px;font-weight:bold}.presente{background:#dcfce7;color:#166534}.ausente{background:#fee2e2;color:#991b1b}.pendente{background:#fef3c7;color:#92400e}
+.note{font-size:13px;color:#64748b}.ok{background:#ecfdf3;padding:10px;border-radius:8px;color:#166534}.error{background:#fef2f2;padding:10px;border-radius:8px;color:#991b1b}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-</style>
-
-<header><h1>Presença Online — Medicina Interna</h1><div>Faculdade de Ciências de Saúde · Nível III · 2.º Semestre</div><span class="pill" id="dbState">A ligar à base de dados…</span></header>
+</style></head>
+<body>
+<header><h1>Presença Online — Medicina Interna</h1><div>Faculdade de Ciências de Saúde · Nível III · 2.º Semestre</div></header>
 <main>
-<div class="card"><div class="tabs"><button id="tabE" onclick="showTab('estudante')">Área do Estudante</button><button id="tabD" onclick="showTab('docente')">Área do Docente</button></div></div>
+<div class="card"><div class="tabs"><button onclick="showTab('student')">Área do Estudante</button><button class="secondary" onclick="showTab('teacher')">Área do Docente</button></div></div>
 
-<section id="gate" class="card hidden"><h2 id="gateTitle">Acesso protegido</h2><p class="note">Introduza a senha para continuar.</p><input id="pwd" type="password" placeholder="Senha" autocomplete="off" onkeydown="if(event.key==='Enter')checkPwd()"><button onclick="checkPwd()">Entrar</button><p id="gateMsg" class="note"></p></section>
-
-<section id="estudante" class="card">
+<section id="student" class="card">
 <h2>Marcar presença</h2><div class="grid">
-<div><label for="studentSelect">Estudante</label><select id="studentSelect"><option value="">Selecione o seu nome</option></select></div>
-<div><label for="date">Data</label><input id="date" type="date" disabled></div>
-<div><label for="time">Hora</label><input id="time" type="time" disabled></div>
-</div><button onclick="markAttendance()">Marcar presença</button>
+<div><label>Estudante</label><select id="studentSelect"><option value="">Selecione o seu nome</option></select></div>
+<div><label>Data</label><input id="date" type="date" readonly></div>
+<div><label>Hora</label><input id="time" type="time" readonly></div>
+</div><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
 <p id="studentMsg" class="note"></p>
 </section>
 
-<section id="docente" class="hidden">
-<div id="locked" class="card hidden"><h2>Área reservada ao docente</h2><p class="note">Apenas o docente (proprietário ou editor desta página) pode confirmar presenças e exportar o histórico. Os estudantes só têm acesso à Área do Estudante.</p></div>
-<div id="teacherBody">
+<section id="teacher" class="hidden">
+<div id="loginBox" class="card"><h2>Entrar (docente)</h2><div class="grid">
+<div><label>E-mail</label><input id="email" type="email" autocomplete="username"></div>
+<div><label>Senha</label><input id="password" type="password" autocomplete="current-password"></div>
+</div><button onclick="login()">Entrar</button><p id="loginMsg" class="note"></p></div>
+
+<div id="panel" class="hidden">
 <div class="card"><h2>Histórico do docente</h2><div class="grid">
-<div><label for="historyDate">Data da aula</label><input id="historyDate" type="date" onchange="pickDate()"></div>
-<div><label for="classSelect">Aula registada</label><select id="classSelect" onchange="pickClass()"></select></div>
-<div><label for="search">Pesquisar estudante</label><input id="search" oninput="renderHistory()" placeholder="Nome"></div><div><label for="startTime">Hora de início da aula</label><input id="startTime" type="time"></div><div><label for="tol">Tolerância (minutos)</label><input id="tol" type="number" min="0" value="0"></div><div><button onclick="saveConfig()">Guardar horário da aula</button></div>
+<div><label>Data da aula</label><input id="historyDate" type="date" onchange="listen()"></div>
+<div><label>Pesquisar estudante</label><input id="search" oninput="renderHistory()" placeholder="Nome"></div>
 </div>
-<div class="grid"><button onclick="exportDateCSV()">Exportar data selecionada</button><button class="secondary" onclick="exportAllCSV()">Exportar todo o histórico</button></div><div class="grid"><button style="background:#0f766e" onclick="exportSummaryCSV()">Exportar resumo geral (por estudante)</button></div></div>
-<div class="stats"><div class="stat"><b id="total">39</b>Total</div><div class="stat"><b id="present">0</b>Presentes</div><div class="stat"><b id="late">0</b>Atrasados</div><div class="stat"><b id="absent">0</b>Ausentes</div></div>
-<div class="card"><h2 id="regTitle">Registo do dia</h2><div class="table"><table style="min-width:1200px"><thead><tr><th>Nº</th><th>Estudante</th><th>Marcou</th><th>Hora</th><th>Estado</th><th>Aulas dadas (acum.)</th><th>Aulas participadas (acum.)</th><th>Presenças (acum.)</th><th>Atrasos (acum.)</th><th>Ausências (acum.)</th><th>Ação docente</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
-<div class="card"><h2>Relatório final do semestre</h2><p class="note">Guarda na base de dados (colecção <b>relatorio_final</b>) um registo por estudante com os totais acumulados de todas as aulas. Pode gerar de novo quando houver novas aulas; o registo é actualizado.</p><div class="grid"><button style="background:#0f766e" onclick="generateFinal()">Gerar e guardar relatório final</button><button class="secondary" onclick="exportFinalCSV()">Exportar relatório final</button></div><p id="relMsg" class="note"></p><div class="table"><table style="min-width:980px"><thead><tr><th>Nº</th><th>Estudante</th><th>Aulas dadas</th><th>Aulas participadas</th><th>Presenças</th><th>Atrasos</th><th>Ausências</th><th>Assiduidade</th><th>Situação</th><th>Gerado em</th></tr></thead><tbody id="relBody"></tbody></table></div></div>
-<div class="card"><h2>Resumo geral por estudante</h2><p class="note">Calculado automaticamente a partir de todas as aulas registadas (<b id="sumClasses">0</b> aulas). Aulas participadas = presenças + atrasos. Assiduidade = aulas participadas ÷ aulas dadas. Os totais somam todas as aulas desde o início do semestre.</p><div class="table"><table style="min-width:640px"><thead><tr><th>Nº</th><th>Estudante</th><th>Aulas dadas</th><th>Aulas participadas</th><th>Presenças</th><th>Atrasos</th><th>Ausências</th><th>Assiduidade</th></tr></thead><tbody id="sumBody"></tbody></table></div></div>
+<div class="grid">
+<button onclick="exportDateCSV()">Exportar data selecionada</button><button class="secondary" onclick="exportAllCSV()">Exportar todo o histórico</button>
+</div><button class="danger" onclick="logout()">Terminar sessão</button></div>
+<div class="stats"><div class="stat"><b id="total">39</b>Total</div><div class="stat"><b id="present">0</b>Presentes</div><div class="stat"><b id="absent">0</b>Ausentes</div><div class="stat"><b id="pending">39</b>Pendentes</div></div>
+<div class="card"><div class="table"><table><thead><tr><th>Nº</th><th>Estudante</th><th>Hora (servidor)</th><th>Marcou?</th><th>Estado</th><th>Ação docente</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
 </div>
 </section>
 </main>
 
-<script>
-const STUDENTS=[{"id":1,"name":"Amina Abdula Ossumane"},{"id":2,"name":"Arlete Ernestina Lima"},{"id":3,"name":"Arlete de Lurdes Sualehe"},{"id":4,"name":"Antónia Luisa Marqueza"},{"id":5,"name":"Ancha Selemane Aufe"},{"id":6,"name":"Ana Maria José Baptista"},{"id":7,"name":"Américo Victorino"},{"id":8,"name":"Abced Ligório"},{"id":9,"name":"Carmen Manuel Maquia"},{"id":10,"name":"Clotilde Alfredo"},{"id":11,"name":"Chafim Paulino Alande"},{"id":12,"name":"Domingos Lino Agostinho"},{"id":13,"name":"Esperança Alfredo Muariva"},{"id":14,"name":"Faume Bahade"},{"id":15,"name":"Gilda Esperança Eusébio Fernando"},{"id":16,"name":"Glicina Domingos Jamal"},{"id":17,"name":"Guilherme Zé Rachide"},{"id":18,"name":"Hirontina Alberto"},{"id":19,"name":"Hermínia Crimilda Ali"},{"id":20,"name":"Inocêncio Fernando Simão"},{"id":21,"name":"Jocastra de Máuro Maurício"},{"id":22,"name":"Joaquim Kabissa"},{"id":23,"name":"Joaquim Arnaldo Jauário"},{"id":24,"name":"Jenny Shelzia Consolo"},{"id":25,"name":"José João Tomás"},{"id":26,"name":"Luísa Valério Cumedo"},{"id":27,"name":"Lugreth da Silva Novela"},{"id":28,"name":"Mário Avelino Malunga"},{"id":29,"name":"Maizena Santos"},{"id":30,"name":"Naftal da Silva Alberto"},{"id":31,"name":"Nurja Abel Supinho"},{"id":32,"name":"Maiassa da Glória Ibraímo"},{"id":33,"name":"Orlando Armando"},{"id":34,"name":"Olinda Crisanto"},{"id":35,"name":"Paulino Manuel Mussilia"},{"id":36,"name":"Teresa da Hortência Jonas"},{"id":37,"name":"Viviana Albino Fundi"},{"id":38,"name":"Yuran Damião Guelfas Mualimo"},{"id":39,"name":"Zaza Ferreira Aibo"}];
-const $=id=>document.getElementById(id);
-// Duas "pastas" na base de dados: marcacoes (estudantes) e confirmacoes (docente)
-const COL_E="marcacoes", COL_D="confirmacoes", COL_R="relatorio_final", MIN_ASSID=75, SEMESTRE="2.º Semestre";
-let db=null, user=null, isTeacher=false;
-let marks={}, confs={}, rels={}; // chave: data_idEstudante
-const LS="presenca_online_v3";
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-function today(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
-const tick=()=>{$("date").value=today();$("time").value=new Date().toTimeString().slice(0,5)};tick();setInterval(tick,30000);$("historyDate").value=today();
+const STUDENTS=[{"id": 1, "name": "Amina Abdula Ossumane"}, {"id": 2, "name": "Arlete Ernestina Lima"}, {"id": 3, "name": "Arlete de Lurdes Sualehe"}, {"id": 4, "name": "Antónia Luisa Marqueza"}, {"id": 5, "name": "Ancha Selemane Aufe"}, {"id": 6, "name": "Ana Maria José Baptista"}, {"id": 7, "name": "Américo Victorino"}, {"id": 8, "name": "Abced Ligório"}, {"id": 9, "name": "Carmen Manuel Maquia"}, {"id": 10, "name": "Clotilde Alfredo"}, {"id": 11, "name": "Chafim Paulino Alande"}, {"id": 12, "name": "Domingos Lino Agostinho"}, {"id": 13, "name": "Esperança Alfredo Muariva"}, {"id": 14, "name": "Faume Bahade"}, {"id": 15, "name": "Gilda Esperança Eusébio Fernando"}, {"id": 16, "name": "Glicina Domingos Jamal"}, {"id": 17, "name": "Guilherme Zé Rachide"}, {"id": 18, "name": "Hirontina Alberto"}, {"id": 19, "name": "Hermínia Crimilda Ali"}, {"id": 20, "name": "Inocêncio Fernando Simão"}, {"id": 21, "name": "Jocastra de Máuro Maurício"}, {"id": 22, "name": "Joaquim kabissa"}, {"id": 23, "name": "Joaquim Arnaldo Jauário"}, {"id": 24, "name": "Jenny Shelzia Consolo"}, {"id": 25, "name": "José João Tomás"}, {"id": 26, "name": "Luísa Valério Cumedo"}, {"id": 27, "name": "Lugreth da Silva Novela"}, {"id": 28, "name": "Mário Avelino Malunga"}, {"id": 29, "name": "Maizena Santos"}, {"id": 30, "name": "Naftal da Silva Alberto"}, {"id": 31, "name": "Nurja Abel Supinho"}, {"id": 32, "name": "Maiassa da Glória Ibraímo"}, {"id": 33, "name": "Orlando Armando"}, {"id": 34, "name": "Olinda Crisanto"}, {"id": 35, "name": "Paulino Manuel Mussilia"}, {"id": 36, "name": "Teresa da Hortência Jonas"}, {"id": 37, "name": "Viviana Albino Fundi"}, {"id": 38, "name": "Yuran Damião Guelfas Mualimo"}, {"id": 39, "name": "Zaza Ferreira Aibo"}];
+
+const firebaseConfig={
+  apiKey:"AIzaSyCK70D93i3p4lJHJEYIjYkFu6Ig6SNZCx0",
+  authDomain:"presenca-medicina-a1b2c.firebaseapp.com",
+  projectId:"presenca-medicina-a1b2c"
+};
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+const $=id=>document.getElementById(id);
+let records={},unsub=null;
+
+function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function tick(){$("date").value=localDate();$("time").value=new Date().toTimeString().slice(0,5)}
+tick();setInterval(tick,20000);$("historyDate").value=localDate();
 STUDENTS.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.id+" — "+s.name;$("studentSelect").appendChild(o)});
 
-const HASH={estudante:"15451e8e695736e99afa4bfda736e7b6b63af8f6cd156658aaced3e64fb92644",docente:"0b77375aaafcd02f719995f12da9c8cead434d11b1f036116ade11fbf183b0d9"};
-let cur="estudante";const unlocked={};
-try{const s=JSON.parse(sessionStorage.getItem("presenca_acesso")||"{}");unlocked.estudante=!!s.estudante;unlocked.docente=!!s.docente}catch(e){}
-async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("presenca:"+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function checkPwd(){
- let h="";try{h=await sha($("pwd").value)}catch(e){}
- if(h&&h===HASH[cur]){unlocked[cur]=true;try{sessionStorage.setItem("presenca_acesso",JSON.stringify(unlocked))}catch(e){}$("pwd").value="";showTab(cur)}
- else{$("gateMsg").textContent="Senha incorreta.";$("gateMsg").className="error"}
-}
-function showTab(t){cur=t;
- const ok=!!unlocked[t];$("estudante").classList.toggle("hidden",t!=="estudante"||!ok);$("docente").classList.toggle("hidden",t!=="docente"||!ok);$("gate").classList.toggle("hidden",ok);$("gateTitle").textContent=t==="docente"?"Área do Docente — acesso protegido":"Área do Estudante — acesso protegido";$("gateMsg").textContent="";$("gateMsg").className="note";
- $("tabE").classList.toggle("on",t==="estudante");$("tabD").classList.toggle("on",t==="docente");
- if(location.hash!=="#"+t)location.hash=t;
- if(t==="docente")renderHistory();
-}
-function applyRole(){
- $("locked").classList.toggle("hidden",isTeacher);$("teacherBody").classList.toggle("hidden",!isTeacher);
-}
+window.showTab=t=>{$("student").classList.toggle("hidden",t!=="student");$("teacher").classList.toggle("hidden",t!=="teacher")};
 
-// ---------- armazenamento local (reserva) ----------
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");marks=d.marks||{};confs=d.confs||{};rels=d.rels||{}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({marks,confs,rels}))}catch(e){}}
+window.markAttendance=async()=>{
+ const id=Number($("studentSelect").value);if(!id){alert("Selecione o estudante.");return}
+ const d=localDate(),t=new Date().toTimeString().slice(0,5),msg=$("studentMsg");
+ $("markBtn").disabled=true;
+ try{
+  await setDoc(doc(db,"presencas",id+"_"+d),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
+  msg.textContent="Presença registada às "+t+". O docente já a recebeu.";msg.className="ok";
+ }catch(e){
+  msg.textContent=(e.code==="permission-denied")?"Este estudante já marcou presença hoje (ou o registo foi recusado).":"Erro: "+e.message;msg.className="error";
+ }
+ $("markBtn").disabled=false;
+};
 
-// ---------- ligação à base de dados ----------
-async function init(){
- loadLocal();
- const hash=location.hash.replace("#","");
- showTab(hash==="docente"?"docente":"estudante");
- try{
-  user=await claude.use("user");
-  db=await claude.use("db");
- }catch(e){db=null}
- isTeacher=db?!!(user&&user.canEdit()):true; // sem base de dados (modo local) não há controlo de acesso
- applyRole();
- if(!db){$("dbState").textContent="Modo local: as presenças NÃO chegam ao docente. Entre na sua conta.";renderHistory();return}
- $("dbState").textContent="Base de dados ligada";
- let timer=setTimeout(()=>{$("dbState").textContent="Base de dados indisponível de momento"},10000);
- const sub=(col,target)=>db.collection(col).onSnapshot(snap=>{
-  clearTimeout(timer);$("dbState").textContent="Base de dados ligada";
-  const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});
-  if(target==="m")marks=o;else if(target==="r")rels=o;else confs=o;renderHistory();
- },err=>{$("dbState").textContent="Erro na base de dados"});
- sub(COL_E,"m");sub(COL_D,"c");if(isTeacher)sub(COL_R,"r");
-}
-window.addEventListener("hashchange",()=>{const h=location.hash.replace("#","");if(h==="docente"||h==="estudante")showTab(h)});
+window.login=async()=>{
+ const m=$("loginMsg");
+ try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);m.textContent="";}
+ catch(e){m.textContent="E-mail ou senha incorrectos.";m.className="error"}
+};
+window.logout=()=>signOut(auth);
 
-// ---------- Área do Estudante ----------
-async function markAttendance(){
- const id=$("studentSelect").value,msg=$("studentMsg");
- if(!id){alert("Selecione o estudante.");return}
- const now=new Date(),d=today(),t=now.toTimeString().slice(0,5),key=d+"_"+id;$("date").value=d;$("time").value=t;
- if(marks[key]){msg.textContent="Já marcou presença hoje às "+marks[key].time+".";msg.className="note";return}
- const rec={studentId:Number(id),date:d,time:t,studentStatus:"Presente",createdAt:new Date().toISOString()};
- try{
-  if(db)await db.collection(COL_E).doc(key).set(rec);
-  else{marks[key]=rec;saveLocal();renderHistory()}
-  msg.textContent=(isLate(d,t)?"Presença registada como ATRASADO.":"Presença registada e confirmada automaticamente como Presente.")+(db?"":" ATENÇÃO: modo local, o docente não recebe este registo.");msg.className=db?"ok":"error";
- }catch(e){msg.textContent="Não foi possível registar a presença. Confirme que tem sessão iniciada e permissão de Contribuidor, e tente novamente.";msg.className="error"}
-}
+onAuthStateChanged(auth,u=>{
+ const ok=!!u&&!u.isAnonymous;
+ $("loginBox").classList.toggle("hidden",ok);$("panel").classList.toggle("hidden",!ok);
+ if(ok)listen();else if(unsub){unsub();unsub=null;records={}}
+});
 
-// ---------- Área do Docente ----------
-async function setTeacher(id,status){
- const d=$("historyDate").value,key=d+"_"+id;
- const rec={studentId:id,date:d,teacherStatus:status};
- try{
-  if(db)await db.collection(COL_D).doc(key).set(rec);
-  else{confs[key]=rec;saveLocal();renderHistory()}
- }catch(e){alert("Sem permissão ou erro ao guardar.")}
-}
-async function saveConfig(){
- const d=$("historyDate").value,rec={config:true,date:d,start:$("startTime").value,tol:Number($("tol").value||0)};
- try{
-  if(db)await db.collection(COL_D).doc("config_"+d).set(rec);
-  else{confs["config_"+d]=rec;saveLocal();renderHistory()}
- }catch(e){alert("Sem permissão ou erro ao guardar.")}
-}
-async function clearRecord(id){
- const key=$("historyDate").value+"_"+id;
- try{
-  if(db){await db.collection(COL_D).doc(key).delete()}
-  else{delete confs[key];saveLocal();renderHistory()}
- }catch(e){alert("Sem permissão ou erro ao limpar.")}
-}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function toMin(t){const p=(t||"").split(":");return (+p[0])*60+(+p[1]||0)}
-function isLate(d,t){const c=confs["config_"+d];return !!(c&&c.start&&t&&toMin(t)>toMin(c.start)+Number(c.tol||0))}
-function stateOf(id,d){const k=d+"_"+id,m=marks[k];return confs[k]?.teacherStatus||(m?(isLate(d,m.time)?"Atrasado":"Presente"):"Ausente")}
-function classDates(){const z=new Set();[...Object.values(marks),...Object.values(confs)].forEach(r=>{if(r&&r.date)z.add(r.date)});return [...z].sort()}
-function cum(id,d,ds){let n=0,p=0,l=0,a=0;ds.forEach(x=>{if(x>d)return;n++;const st=stateOf(id,x);if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++});return{n,p,l,a,part:p+l}}
-function summary(){const ds=classDates(),n=ds.length;return STUDENTS.map(s=>{let p=0,l=0,a=0;ds.forEach(d=>{const st=stateOf(s.id,d);if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++});return{s,n,p,l,a,part:p+l,pct:n?Math.round((p+l)/n*100):0}})}
-function renderSummary(){
- const q=$("search").value.toLowerCase(),rows=summary();let h="";
- rows.forEach(r=>{if(!r.s.name.toLowerCase().includes(q))return;
-  const cls=r.n&&r.pct<75?"ausente":(r.pct>=90?"presente":"pendente");
-  h+=`<tr><td>${r.s.id}</td><td>${esc(r.s.name)}</td><td>${r.n}</td><td>${r.part}</td><td>${r.p}</td><td>${r.l}</td><td>${r.a}</td><td><span class="badge ${cls}">${r.pct}%</span></td></tr>`});
- $("sumBody").innerHTML=h;$("sumClasses").textContent=classDates().length;renderFinal();
-}
-function renderHistory(){
- if(!isTeacher)return;
- {const c=confs["config_"+$("historyDate").value]||{},ae=document.activeElement;if(ae!==$("startTime"))$("startTime").value=c.start||"";if(ae!==$("tol"))$("tol").value=c.tol??0}
- const d=$("historyDate").value,q=$("search").value.toLowerCase();let p=0,a=0,x=0,html="";const ds=classDates();
+window.listen=()=>{
+ if(unsub)unsub();
+ const d=$("historyDate").value;
+ unsub=onSnapshot(query(collection(db,"presencas"),where("date","==",d)),snap=>{
+  records={};snap.forEach(x=>{const r=x.data();records[r.studentId]=r});renderHistory();
+ },e=>{alert("Erro ao ler: "+e.message)});
+};
+
+function srvTime(r){return r&&r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toTimeString().slice(0,5):"—"}
+
+window.renderHistory=()=>{
+ const q=$("search").value.toLowerCase();let p=0,a=0,x=0,html="";
  STUDENTS.forEach(s=>{
-  const m=marks[d+"_"+s.id],st=stateOf(s.id,d),c=cum(s.id,d,ds);
+  const r=records[s.id],st=r?r.teacherStatus:"Pendente";
   if(st==="Presente")p++;else if(st==="Ausente")a++;else x++;
   if(!s.name.toLowerCase().includes(q))return;
-  html+=`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${m?"Sim":"—"}</td><td>${m?.time||"—"}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td>${c.n}</td><td>${c.part}</td><td>${c.p}</td><td>${c.l}</td><td>${c.a}</td><td><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button style="background:#c2410c" onclick="setTeacher(${s.id},'Atrasado')">Atrasado</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button></td></tr>`;
+  const marcou=r&&r.studentStatus==="Presente"?"Sim":"Não";
+  html+=`<tr><td>${s.id}</td><td>${s.name}</td><td>${srvTime(r)}</td><td>${marcou}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button></td></tr>`;
  });
- $("tbody").innerHTML=html;$("total").textContent=STUDENTS.length;$("present").textContent=p;$("absent").textContent=a;$("late").textContent=x;
- renderClassSelect();renderSummary();
-}
+ $("tbody").innerHTML=html;$("present").textContent=p;$("absent").textContent=a;$("pending").textContent=x;
+};
 
-// ---------- Aulas: o registo acompanha cada nova aula ----------
-let followToday=true;
-function pickDate(){followToday=($("historyDate").value===today());renderHistory()}
-function pickClass(){$("historyDate").value=$("classSelect").value;pickDate()}
-function renderClassSelect(){
- const ds=classDates(),cur=$("historyDate").value,t=today(),all=[...new Set([...ds,t,cur].filter(Boolean))].sort();
- let h="";all.forEach(d=>{const n=ds.indexOf(d);h+=`<option value="${d}"${d===cur?" selected":""}>${n>=0?"Aula "+(n+1):"Nova aula"} — ${d}${d===t?" (hoje)":""}</option>`});
- const sel=$("classSelect");if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
- const n=ds.indexOf(cur);$("regTitle").textContent=n>=0?"Registo da aula nº "+(n+1)+" — "+cur:"Registo de nova aula — "+cur;
-}
-// quando começa um novo dia, o registo passa automaticamente para a nova aula
-setInterval(()=>{if(followToday&&$("historyDate").value!==today()){$("historyDate").value=today();renderHistory()}},30000);
-// ---------- Exportação ----------
-async function downloadCSV(rows,name){
- const csv="\ufeff"+"sep=;\r\n"+rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(";")).join("\r\n");
+window.setTeacher=async(id,status)=>{
+ const d=$("historyDate").value,ref=doc(db,"presencas",id+"_"+d);
  try{
-  const dl=await claude.use("downloads");
-  if(dl){await dl.save({filename:name,data:csv});return}
- }catch(e){}
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();
-}
-const HEAD=["Nº","Estudante","Data","Hora","Marcou presença","Estado","Aulas dadas (acum.)","Aulas participadas (acum.)","Presenças (acum.)","Atrasos (acum.)","Ausências (acum.)"];
-function rowFor(s,d,ds){const m=marks[d+"_"+s.id],c=cum(s.id,d,ds);return[s.id,s.name,d,m?.time||"",m?"Sim":"Não",stateOf(s.id,d),c.n,c.part,c.p,c.l,c.a]}
-function exportDateCSV(){
- const d=$("historyDate").value,ds=classDates(),rows=[HEAD];
- STUDENTS.forEach(s=>rows.push(rowFor(s,d,ds)));
+  if(!records[id])await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
+  await updateDoc(ref,{teacherStatus:status});
+ }catch(e){alert("Erro: "+e.message)}
+};
+window.clearRecord=async id=>{
+ if(!records[id])return;
+ try{await deleteDoc(doc(db,"presencas",id+"_"+$("historyDate").value))}catch(e){alert("Erro: "+e.message)}
+};
+
+function downloadCSV(rows,name){const c="\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv;charset=utf-8"}));a.download=name;a.click()}
+const HEAD=["Nº","Estudante","Data","Hora (servidor)","Estado estudante","Confirmação docente"];
+window.exportDateCSV=()=>{
+ const d=$("historyDate").value,rows=[HEAD];
+ STUDENTS.forEach(s=>{const r=records[s.id];rows.push([s.id,s.name,d,srvTime(r)==="—"?"":srvTime(r),r?r.studentStatus:"Pendente",r?r.teacherStatus:"Pendente"])});
  downloadCSV(rows,"presenca_"+d+".csv");
-}
-function exportAllCSV(){
- const ds=classDates(),rows=[HEAD];
- ds.forEach(d=>STUDENTS.forEach(s=>rows.push(rowFor(s,d,ds))));
+};
+window.exportAllCSV=async()=>{
+ const snap=await getDocs(collection(db,"presencas")),rows=[HEAD],list=[];
+ snap.forEach(x=>list.push(x.data()));
+ list.sort((a,b)=>a.date===b.date?a.studentId-b.studentId:a.date.localeCompare(b.date));
+ list.forEach(r=>{const s=STUDENTS.find(x=>x.id===r.studentId);if(s)rows.push([s.id,s.name,r.date,srvTime(r)==="—"?"":srvTime(r),r.studentStatus,r.teacherStatus])});
  downloadCSV(rows,"historico_presencas.csv");
-}
-const SUMHEAD=["Nº","Estudante","Aulas dadas","Aulas participadas","Presenças","Atrasos","Ausências","Assiduidade (%)"];
-function exportSummaryCSV(){
- const rows=[SUMHEAD];
- summary().forEach(r=>rows.push([r.s.id,r.s.name,r.n,r.part,r.p,r.l,r.a,r.pct]));
- downloadCSV(rows,"resumo_presencas.csv");
-}
-// ---------- Relatório final do semestre ----------
-const situ=(n,pct)=>n?(pct>=MIN_ASSID?"Assiduidade regular":"Assiduidade insuficiente"):"—";
-async function generateFinal(){
- const ds=classDates(),msg=$("relMsg");
- if(!ds.length){alert("Ainda não há aulas registadas.");return}
- if(!confirm("Gerar o relatório final com "+ds.length+" aula(s) registada(s)? Os registos existentes serão actualizados."))return;
- const when=new Date().toISOString();
- try{
-  for(const r of summary()){
-   const key="estudante_"+String(r.s.id).padStart(2,"0");
-   const rec={studentId:r.s.id,name:r.s.name,semestre:SEMESTRE,aulasDadas:r.n,aulasParticipadas:r.part,presencas:r.p,atrasos:r.l,ausencias:r.a,assiduidade:r.pct,situacao:situ(r.n,r.pct),geradoEm:when};
-   if(db)await db.collection(COL_R).doc(key).set(rec);else rels[key]=rec;
-  }
-  if(!db){saveLocal();renderHistory()}
-  msg.textContent="Relatório final guardado para "+STUDENTS.length+" estudantes.";msg.className="ok";
- }catch(e){msg.textContent="Sem permissão ou erro ao guardar o relatório final.";msg.className="error"}
-}
-const fmtDT=iso=>{try{const d=new Date(iso);return d.toLocaleDateString("pt-PT")+" "+d.toTimeString().slice(0,5)}catch(e){return ""}};
-function finalRecs(){return Object.values(rels).filter(r=>r&&r.studentId).sort((a,b)=>a.studentId-b.studentId)}
-function renderFinal(){
- const recs=finalRecs();let h="";
- recs.forEach(r=>{const cls=r.aulasDadas&&r.assiduidade<MIN_ASSID?"ausente":"presente";
-  h+=`<tr><td>${r.studentId}</td><td>${esc(r.name)}</td><td>${r.aulasDadas}</td><td>${r.aulasParticipadas}</td><td>${r.presencas}</td><td>${r.atrasos}</td><td>${r.ausencias}</td><td><span class="badge ${cls}">${r.assiduidade}%</span></td><td>${esc(r.situacao)}</td><td>${fmtDT(r.geradoEm)}</td></tr>`});
- $("relBody").innerHTML=h||'<tr><td colspan="10" class="note">Ainda não foi gerado o relatório final.</td></tr>';
-}
-function exportFinalCSV(){
- const recs=finalRecs();
- if(!recs.length){alert("Gere primeiro o relatório final.");return}
- const rows=[["Nº","Estudante","Semestre","Aulas dadas","Aulas participadas","Presenças","Atrasos","Ausências","Assiduidade (%)","Situação","Gerado em"]];
- recs.forEach(r=>rows.push([r.studentId,r.name,r.semestre||"",r.aulasDadas,r.aulasParticipadas,r.presencas,r.atrasos,r.ausencias,r.assiduidade,r.situacao,fmtDT(r.geradoEm)]));
- downloadCSV(rows,"relatorio_final_semestre.csv");
-}
-init();
-</script>
-</body></html>
+};
+</script></body></html>
