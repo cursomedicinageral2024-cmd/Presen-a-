@@ -35,7 +35,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 
 <section id="teacher" class="hidden">
 <div id="loginBox" class="card"><h2>Entrar (docente)</h2><div class="grid">
-<div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username"></div>
+<div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" onkeydown="if(event.key==='Enter')login()"></div>
 <div><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
 </div><button onclick="login()">Entrar</button><p id="loginMsg" class="note"></p></div>
 
@@ -65,7 +65,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,doc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const STUDENTS=[{"id":1,"name":"Amina Abdula Ossumane"},{"id":2,"name":"Arlete Ernestina Lima"},{"id":3,"name":"Arlete de Lurdes Sualehe"},{"id":4,"name":"Antónia Luisa Marqueza"},{"id":5,"name":"Ancha Selemane Aufe"},{"id":6,"name":"Ana Maria José Baptista"},{"id":7,"name":"Américo Victorino"},{"id":8,"name":"Abced Ligório"},{"id":9,"name":"Carmen Manuel Maquia"},{"id":10,"name":"Clotilde Alfredo"},{"id":11,"name":"Chafim Paulino Alande"},{"id":12,"name":"Domingos Lino Agostinho"},{"id":13,"name":"Esperança Alfredo Muariva"},{"id":14,"name":"Faume Bahade"},{"id":15,"name":"Gilda Esperança Eusébio Fernando"},{"id":16,"name":"Glicina Domingos Jamal"},{"id":17,"name":"Guilherme Zé Rachide"},{"id":18,"name":"Hirontina Alberto"},{"id":19,"name":"Hermínia Crimilda Ali"},{"id":20,"name":"Inocêncio Fernando Simão"},{"id":21,"name":"Jocastra de Máuro Maurício"},{"id":22,"name":"Joaquim Kabissa"},{"id":23,"name":"Joaquim Arnaldo Jauário"},{"id":24,"name":"Jenny Shelzia Consolo"},{"id":25,"name":"José João Tomás"},{"id":26,"name":"Luísa Valério Cumedo"},{"id":27,"name":"Lugreth da Silva Novela"},{"id":28,"name":"Mário Avelino Malunga"},{"id":29,"name":"Maizena Santos"},{"id":30,"name":"Naftal da Silva Alberto"},{"id":31,"name":"Nurja Abel Supinho"},{"id":32,"name":"Maiassa da Glória Ibraímo"},{"id":33,"name":"Orlando Armando"},{"id":34,"name":"Olinda Crisanto"},{"id":35,"name":"Paulino Manuel Mussilia"},{"id":36,"name":"Teresa da Hortência Jonas"},{"id":37,"name":"Viviana Albino Fundi"},{"id":38,"name":"Yuran Damião Guelfas Mualimo"},{"id":39,"name":"Zaza Ferreira Aibo"}];
 
@@ -75,6 +75,10 @@ const firebaseConfig={
   projectId:"presenca-medicina-a1b2c"
 };
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+// A sessão do docente só dura enquanto o separador estiver aberto: ao fechar, pede a senha outra vez
+try{await setPersistence(auth,browserSessionPersistence);if(auth.authStateReady)await auth.authStateReady();
+ let ok=false;try{ok=!!sessionStorage.getItem("docente_ok")}catch(e){}
+ if(auth.currentUser&&!ok)await signOut(auth);}catch(e){}
 const $=id=>document.getElementById(id);
 const COL="presencas",CFG="config",REL="relatorio_final",MIN_ASSID=75,SEMESTRE="2.º Semestre";
 let marks={},configs={},rels={},unsubs=[],loggedIn=false,followToday=true;
@@ -88,7 +92,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function showTab(t){
  $("student").classList.toggle("hidden",t!=="student");$("teacher").classList.toggle("hidden",t!=="teacher");
  $("tabE").classList.toggle("on",t==="student");$("tabD").classList.toggle("on",t==="teacher");
+ if(t==="student"&&auth.currentUser)logout();
 }
+// Ao recarregar ou sair da página, a sessão do docente termina
+window.addEventListener("pagehide",()=>{try{sessionStorage.removeItem("docente_ok")}catch(e){}});
 
 // ---------- Estudante ----------
 function clearMsg(){const m=$("studentMsg");m.textContent="";m.className="note"}
@@ -118,12 +125,16 @@ async function markAttendance(){
 }
 
 // ---------- Login docente ----------
+try{$("email").value=localStorage.getItem("docente_email")||""}catch(e){}
 async function login(){
- const m=$("loginMsg");
- try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);m.textContent="";}
- catch(e){m.textContent="E-mail ou senha incorrectos.";m.className="error"}
+ const m=$("loginMsg"),em=$("email").value.trim();
+ try{
+  await signInWithEmailAndPassword(auth,em,$("password").value);
+  try{sessionStorage.setItem("docente_ok","1");localStorage.setItem("docente_email",em)}catch(e){}
+  $("password").value="";m.textContent="";
+ }catch(e){m.textContent="E-mail ou senha incorrectos.";m.className="error"}
 }
-const logout=()=>signOut(auth);
+const logout=()=>{try{sessionStorage.removeItem("docente_ok")}catch(e){}return signOut(auth)};
 
 function stopListening(){unsubs.forEach(u=>u());unsubs=[];marks={};configs={};rels={}}
 function listenAll(){
