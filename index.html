@@ -57,7 +57,8 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 </div>
 <p id="cfgMsg" class="note"></p>
 <div class="grid"><button onclick="exportDateCSV()">Exportar data selecionada</button><button class="secondary" onclick="exportAllCSV()">Exportar todo o histórico</button></div>
-<div class="grid"><button class="teal" onclick="exportSummaryCSV()">Exportar resumo geral (por estudante)</button><button class="danger" onclick="logout()">Terminar sessão</button></div></div>
+<div class="grid"><button class="teal" onclick="exportSummaryCSV()">Exportar resumo geral (por estudante)</button><button class="danger" onclick="logout()">Terminar sessão</button></div>
+<div class="grid"><button class="danger" onclick="clearAll()">Limpar tudo (todas as aulas acumuladas)</button></div></div>
 
 <div class="stats"><div class="stat"><b id="total">39</b>Total</div><div class="stat"><b id="present">0</b>Presentes</div><div class="stat"><b id="late">0</b>Atrasados</div><div class="stat"><b id="absent">0</b>Ausentes</div></div>
 
@@ -139,9 +140,6 @@ async function markAttendance(){
  const id=Number($("studentSelect").value),msg=$("studentMsg");
  if(!id){alert("Selecione o estudante.");return}
  const d=curDate(),t=curTime(),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
- if(markedLocal()[key]){
-  msg.textContent=nome+" já marcou presença hoje. Não é possível marcar duas vezes.";msg.className="error";$("studentSelect").value="";return;
- }
  $("markBtn").disabled=true;
  try{
   await setDoc(doc(db,COL,key),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
@@ -221,11 +219,30 @@ async function setTeacher(id,status){
  }catch(e){cfgSay(errTxt(e),false)}
 }
 async function clearRecord(id){
- const key=$("historyDate").value+"_"+id,r=marks[key];if(!r)return;
+ const d=$("historyDate").value,key=d+"_"+id,nome=(STUDENTS.find(x=>x.id===id)||{}).name||("nº "+id);
+ if(!d){cfgSay("Escolha a data da aula.",false);return}
+ if(!marks[key]){cfgSay("Não há registo de "+nome+" em "+d+" para limpar.",false);return}
+ if(!confirm("Limpar o registo de "+nome+" em "+d+"? Fica como Ausente e o estudante poderá marcar de novo."))return;
  try{
-  if(isMarked(r))await updateDoc(doc(db,COL,key),{teacherStatus:"Pendente"});
-  else await deleteDoc(doc(db,COL,key));
- }catch(e){alert("Erro: "+e.message)}
+  await deleteDoc(doc(db,COL,key));
+  try{const o=markedLocal();delete o[key];localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}
+  cfgSay("Registo de "+nome+" ("+d+") limpo.",true);
+ }catch(e){cfgSay(errTxt(e),false)}
+}
+async function clearAll(){
+ const ds=classDates(),nM=Object.keys(marks).length,nC=Object.keys(configs).length,nR=Object.keys(rels).length;
+ if(!nM&&!nC&&!nR){cfgSay("Não há nada para limpar.",false);return}
+ if(!confirm("Vai apagar TODAS as aulas acumuladas ("+ds.length+" aula(s), "+nM+" registos de presença), os horários das aulas e o relatório final.\n\nEsta acção não pode ser desfeita. Antes de apagar, será descarregado um ficheiro de cópia com o histórico.\n\nContinuar?"))return;
+ const w=prompt("Para confirmar, escreva: LIMPAR TUDO");
+ if((w||"").trim().toUpperCase()!=="LIMPAR TUDO"){cfgSay("Cancelado: o texto de confirmação não coincide. Nada foi apagado.",false);return}
+ try{if(ds.length)exportAllCSV()}catch(e){}
+ const refs=[...Object.keys(marks).map(k=>doc(db,COL,k)),...Object.keys(configs).map(k=>doc(db,CFG,k)),...Object.keys(rels).map(k=>doc(db,REL,k))];
+ try{
+  for(let i=0;i<refs.length;i+=400){const b=writeBatch(db);refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
+  try{localStorage.removeItem(LSK)}catch(e){}
+  cfgDirty=false;$("startTime").value="";$("tol").value=0;
+  cfgSay("Tudo limpo: "+nM+" registos, "+nC+" horários e "+nR+" registos do relatório final apagados.",true);
+ }catch(e){cfgSay(errTxt(e),false)}
 }
 async function saveConfig(silent){
  const d=$("historyDate").value;
@@ -321,5 +338,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{clearAll,studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
