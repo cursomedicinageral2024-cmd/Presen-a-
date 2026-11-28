@@ -26,7 +26,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 
 <section id="student" class="card">
 <h2>Marcar presença</h2><div class="grid">
-<div><label for="studentSelect">Estudante</label><select id="studentSelect"><option value="">Selecione o seu nome</option></select></div>
+<div><label for="studentSelect">Estudante</label><select id="studentSelect" onchange="clearMsg()"><option value="">Selecione o seu nome</option></select></div>
 <div><label for="date">Data</label><input id="date" type="date" disabled></div>
 <div><label for="time">Hora</label><input id="time" type="time" disabled></div>
 </div><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
@@ -91,16 +91,28 @@ function showTab(t){
 }
 
 // ---------- Estudante ----------
+function clearMsg(){const m=$("studentMsg");m.textContent="";m.className="note"}
+const LSK="presenca_marcados";
+function markedLocal(){try{return JSON.parse(localStorage.getItem(LSK)||"{}")}catch(e){return {}}}
+function rememberMark(key,t){try{const o=markedLocal();o[key]=t;localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}}
 async function markAttendance(){
  const id=Number($("studentSelect").value),msg=$("studentMsg");
  if(!id){alert("Selecione o estudante.");return}
- const d=today(),t=new Date().toTimeString().slice(0,5);
+ const d=today(),t=new Date().toTimeString().slice(0,5),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
+ if(markedLocal()[key]){
+  msg.textContent=nome+" já marcou presença hoje. Não é possível marcar duas vezes.";msg.className="error";$("studentSelect").value="";return;
+ }
  $("markBtn").disabled=true;
  try{
-  await setDoc(doc(db,COL,d+"_"+id),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
-  msg.textContent="Presença registada às "+t+". O docente já a recebeu.";msg.className="ok";
+  await setDoc(doc(db,COL,key),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
+  rememberMark(key,t);
+  msg.textContent="Presença marcada com sucesso: "+nome+", às "+t+". O docente já a recebeu.";msg.className="ok";
+  $("studentSelect").value="";
  }catch(e){
-  msg.textContent=(e.code==="permission-denied")?"Este estudante já marcou presença hoje (ou o registo foi recusado).":"Erro: "+e.message;msg.className="error";
+  if(e.code==="permission-denied"){
+   rememberMark(key,t);
+   msg.textContent=nome+" já marcou presença hoje. Não é possível marcar duas vezes.";msg.className="error";$("studentSelect").value="";
+  }else{msg.textContent="Erro: "+e.message;msg.className="error"}
  }
  $("markBtn").disabled=false;
 }
@@ -237,5 +249,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{showTab,markAttendance,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
