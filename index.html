@@ -33,6 +33,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="studentSelect">Estudante</label><select id="studentSelect" onchange="clearMsg()"><option value="">Selecione o seu nome</option></select></div>
 <div><label for="date">Data</label><input id="date" type="date" disabled></div>
 <div><label for="time">Hora</label><input id="time" type="time" disabled></div>
+<div><label for="startShow">Início da aula</label><input id="startShow" type="time" disabled></div>
 </div><p id="stuInfo" class="note"></p><button id="markBtn" onclick="markAttendance()">Marcar presença</button>
 <p id="studentMsg" class="note"></p>
 </div>
@@ -49,7 +50,7 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><label for="historyDate">Data da aula</label><input id="historyDate" type="date" onchange="pickDate()"></div>
 <div><label for="classSelect">Aula registada</label><select id="classSelect" onchange="pickClass()"></select></div>
 <div><label for="search">Pesquisar estudante</label><input id="search" oninput="renderHistory()" placeholder="Nome"></div>
-<div><label for="startTime">Hora de início da aula</label><input id="startTime" type="time"></div>
+<div><label for="startTime">Início da aula</label><input id="startTime" type="time"></div>
 <div><button onclick="saveConfig(false)">Guardar horário da aula</button></div>
 </div>
 <p id="cfgMsg" class="note"></p>
@@ -94,11 +95,13 @@ let atual=null;
 const atualOk=()=>!!(atual&&atual.publishedOn===today());
 const curDate=()=>atualOk()&&atual.date?atual.date:today();
 const curTime=()=>new Date().toTimeString().slice(0,5);
+let atualErr=false;
 const tick=()=>{
  $("date").value=curDate();$("time").value=curTime();
- $("stuInfo").textContent=atualOk()&&atual.start?"Início da aula: "+atual.start+(atual.date!==today()?" · Data definida pelo docente.":""):(atualOk()&&atual.date!==today()?"Data definida pelo docente.":"");
+ $("startShow").value=atualOk()&&atual.start?atual.start:"";
+ $("stuInfo").textContent=atualErr?"Sem permissão para receber o horário do docente.":(atualOk()&&atual.date!==today()?"Data definida pelo docente.":"");
 };tick();setInterval(tick,20000);
-try{onSnapshot(doc(db,"config","atual"),sn=>{atual=sn.exists()?sn.data():null;tick()},()=>{})}catch(e){}
+try{onSnapshot(doc(db,"config","atual"),sn=>{atualErr=false;atual=sn.exists()?sn.data():null;tick()},()=>{atualErr=true;tick()})}catch(e){}
 $("historyDate").value=today();
 STUDENTS.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.id+" — "+s.name;$("studentSelect").appendChild(o)});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -210,7 +213,7 @@ async function setTeacher(id,status){
   if(!marks[key])await setDoc(ref,{studentId:id,date:d,time:"",studentStatus:"Pendente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
   await updateDoc(ref,{teacherStatus:status});
   if(!(await publishAtual(d,st)))return;
-  cfgSay("Registado: nº "+id+" — "+status+" ("+d+"; início da aula "+(st||"—")+").",true);
+  cfgSay("Registado: nº "+id+" — "+status+" ("+d+(st?", início "+st:"")+").",true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
 async function clearRecord(id){
@@ -228,7 +231,7 @@ async function saveConfig(silent){
   await setDoc(doc(db,CFG,d),{date:d,start:st});
   cfgDirty=false;
   if(!(await publishAtual(d,st)))return;
-  cfgSay("Início da aula guardado para "+d+": "+(st||"—")+".",true);
+  cfgSay("Guardado e enviado aos estudantes: "+(st||"sem hora")+" ("+d+").",true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
 let cfgTimer;
