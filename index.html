@@ -15,6 +15,7 @@ button{background:var(--pri);color:#fff;border:0;font-weight:bold;cursor:pointer
 .stat{text-align:center;background:var(--card);padding:14px;border-radius:10px}.stat b{display:block;font-size:24px}
 .table{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:820px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{background:var(--th)}
 td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
+th.act,td.act{position:sticky;right:0;background:var(--card);box-shadow:-6px 0 8px -6px #0003;white-space:nowrap;z-index:1}th.act{background:var(--th)}
 .badge{padding:4px 8px;border-radius:14px;font-size:12px;font-weight:bold}.presente{background:#dcfce7;color:#166534}.ausente{background:#fee2e2;color:#991b1b}.pendente{background:#fef3c7;color:#92400e}.atrasado{background:#ffedd5;color:#9a3412}
 .note{font-size:13px;color:var(--mut)}.ok{background:#ecfdf3;padding:10px;border-radius:8px;color:#166534}.error{background:#fef2f2;padding:10px;border-radius:8px;color:#991b1b}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
@@ -56,13 +57,21 @@ td button{width:auto;margin:0 4px 0 0;padding:7px 11px;font-size:13px}
 <div><button onclick="saveConfig(false)">Guardar horário da aula</button></div>
 </div>
 <p id="cfgMsg" class="note"></p>
+<h3>Localização da sala</h3>
+<p class="note">Estando <b>dentro da sala</b>, clique em «Definir localização». Os estudantes só conseguem marcar presença se estiverem dentro do raio indicado. O GPS dos telemóveis tem erro de cerca de 5 a 30 m (mais dentro de edifícios), por isso use um raio de 30 m ou mais.</p>
+<div class="grid">
+<div><label for="radius">Raio permitido (metros)</label><input id="radius" type="number" min="5" step="5" value="100" inputmode="numeric"></div>
+<div><button class="teal" onclick="setLocation()">Definir localização da sala (usar a minha posição)</button></div>
+</div>
+<div class="grid"><button class="secondary" onclick="clearLocation()">Remover verificação de localização</button></div>
+<p id="locState" class="note"></p><p id="locMsg" class="note"></p>
 <div class="grid"><button onclick="exportDateCSV()">Exportar data selecionada</button><button class="secondary" onclick="exportAllCSV()">Exportar todo o histórico</button></div>
 <div class="grid"><button class="teal" onclick="exportSummaryCSV()">Exportar resumo geral (por estudante)</button><button class="danger" onclick="logout()">Terminar sessão</button></div>
-<div class="grid"><button class="danger" onclick="clearAll()">Limpar tudo (todas as aulas acumuladas)</button></div></div>
+<div class="grid"><button class="danger" onclick="clearAll()">Limpar acumulado (todas as aulas, todos os estudantes)</button></div></div>
 
 <div class="stats"><div class="stat"><b id="total">39</b>Total</div><div class="stat"><b id="present">0</b>Presentes</div><div class="stat"><b id="late">0</b>Atrasados</div><div class="stat"><b id="absent">0</b>Ausentes</div></div>
 
-<div class="card"><h2 id="regTitle">Registo do dia</h2><div class="table"><table style="min-width:1200px"><thead><tr><th>Nº</th><th>Estudante</th><th>Marcou</th><th>Hora (servidor)</th><th>Estado</th><th>Aulas dadas (acum.)</th><th>Aulas participadas (acum.)</th><th>Presenças (acum.)</th><th>Atrasos (acum.)</th><th>Ausências (acum.)</th><th>Ação docente</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
+<div class="card"><h2 id="regTitle">Registo do dia</h2><div class="table"><table style="min-width:1300px"><thead><tr><th>Nº</th><th>Estudante</th><th>Marcou</th><th>Hora (servidor)</th><th>Distância da sala</th><th>Estado</th><th>Aulas dadas (acum.)</th><th>Aulas participadas (acum.)</th><th>Presenças (acum.)</th><th>Atrasos (acum.)</th><th>Ausências (acum.)</th><th class="act">Ação docente</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
 
 <div class="card"><h2>Relatório final do semestre</h2><p class="note">Guarda na base de dados (colecção <b>relatorio_final</b>) um registo por estudante com os totais acumulados de todas as aulas. Pode gerar de novo quando houver novas aulas; o registo é actualizado.</p><div class="grid"><button class="teal" onclick="generateFinal()">Gerar e guardar relatório final</button><button class="secondary" onclick="exportFinalCSV()">Exportar relatório final</button></div><p id="relMsg" class="note"></p><div class="table"><table style="min-width:980px"><thead><tr><th>Nº</th><th>Estudante</th><th>Aulas dadas</th><th>Aulas participadas</th><th>Presenças</th><th>Atrasos</th><th>Ausências</th><th>Assiduidade</th><th>Situação</th><th>Gerado em</th></tr></thead><tbody id="relBody"></tbody></table></div></div>
 
@@ -93,6 +102,12 @@ const COL="presencas",CFG="config",REL="relatorio_final",MIN_ASSID=75,SEMESTRE="
 let marks={},configs={},rels={},unsubs=[],loggedIn=false,followToday=true,cfgDirty=false;
 
 function today(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+
+// ---------- Localização ----------
+function distM(la1,lo1,la2,lo2){const R=6371000,t=x=>x*Math.PI/180,dLa=t(la2-la1),dLo=t(lo2-lo1);const h=Math.sin(dLa/2)**2+Math.cos(t(la1))*Math.cos(t(la2))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:0});navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+function hasLoc(){return !!(atual&&typeof atual.lat==="number"&&typeof atual.lng==="number")}
+
 // Painel do estudante: mostra a data e o início da aula definidos pelo docente (só se forem de hoje); a hora é a actual
 let atual=null;
 const atualOk=()=>!!(atual&&atual.publishedOn===today());
@@ -105,6 +120,7 @@ const tick=()=>{
  $("tolShow").value=atualOk()&&atual.start?String(Number(atual.tol)||0):"";
  const aberta=!!(atualOk()&&atual.start);
  $("stuInfo").textContent=atualErr?"Sem permissão para receber o horário do docente.":(!aberta?"Aguarde: o docente ainda não marcou a hora de início da aula. A presença só abre depois disso.":(atual.date!==today()?"Data definida pelo docente.":""));
+ if(aberta&&hasLoc())$("stuInfo").textContent+=" Verificação de localização activa: tem de estar a menos de "+(Number(atual.radius)||100)+" m da sala.";
  if(!busy)$("markBtn").disabled=!aberta;
 };let busy=false;tick();setInterval(tick,20000);
 try{onSnapshot(doc(db,"config","atual"),sn=>{atualErr=false;atual=sn.exists()?sn.data():null;tick()},()=>{atualErr=true;tick()})}catch(e){}
@@ -142,10 +158,26 @@ async function markAttendance(){
  const id=Number($("studentSelect").value),msg=$("studentMsg");
  if(!(atualOk()&&atual.start)){msg.textContent="Ainda não pode marcar presença: o docente ainda não marcou a hora de início da aula.";msg.className="error";return}
  if(!id){alert("Selecione o estudante.");return}
- const d=curDate(),t=curTime(),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
+ const nome=STUDENTS.find(s=>s.id===id).name;
+ let loc={};
+ if(hasLoc()){
+  busy=true;$("markBtn").disabled=true;
+  msg.textContent="A verificar a sua localização… se o telemóvel pedir, toque em «Permitir».";msg.className="note";
+  let pos;
+  try{pos=await getPos()}catch(e){
+   busy=false;tick();
+   msg.textContent=(e&&e.code===1)?"Acesso à localização negado. Permita a localização para este site nas definições do browser e tente de novo.":"Não foi possível obter a localização. Ligue o GPS (localização) do telemóvel e tente de novo.";
+   msg.className="error";return;
+  }
+  const acc=Math.round(pos.coords.accuracy),dist=distM(pos.coords.latitude,pos.coords.longitude,atual.lat,atual.lng),raio=Number(atual.radius)||100;
+  if(acc>150){busy=false;tick();msg.textContent="Sinal de localização fraco (±"+acc+" m). Vá para perto de uma janela ou ao ar livre e tente de novo.";msg.className="error";return}
+  if(dist>raio){busy=false;tick();msg.textContent="Está a cerca de "+Math.round(dist)+" m da sala de aula (máximo permitido: "+raio+" m). Presença NÃO registada.";msg.className="error";return}
+  loc={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6),dist:Math.round(dist),acc};
+ }
+ const d=curDate(),t=curTime(),key=d+"_"+id;
  busy=true;$("markBtn").disabled=true;
  try{
-  await setDoc(doc(db,COL,key),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
+  await setDoc(doc(db,COL,key),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp(),...loc});
   rememberMark(key,t);
   msg.textContent="Presença marcada com sucesso: "+nome+", às "+t+". O docente já a recebeu.";msg.className="ok";
   $("studentSelect").value="";
@@ -201,7 +233,7 @@ function summary(){const ds=classDates(),n=ds.length;return STUDENTS.map(s=>{let
 
 // ---------- Ações do docente ----------
 async function publishAtual(d,st,tol){
- try{await setDoc(doc(db,CFG,"atual"),{date:d,start:st,tol,publishedOn:today(),updatedAt:serverTimestamp()})}
+ try{await setDoc(doc(db,CFG,"atual"),{date:d,start:st,tol,publishedOn:today(),updatedAt:serverTimestamp()},{merge:true})}
  catch(e){cfgSay("Gravado, mas não foi possível actualizar o painel do estudante: "+errTxt(e),false);return false}
  return true;
 }
@@ -246,7 +278,7 @@ async function clearStudentAll(id){
 async function clearAll(){
  const ds=classDates(),nM=Object.keys(marks).length,nC=Object.keys(configs).length,nR=Object.keys(rels).length;
  if(!nM&&!nC&&!nR){cfgSay("Não há nada para limpar.",false);return}
- if(!confirm("Vai apagar TODAS as aulas acumuladas ("+ds.length+" aula(s), "+nM+" registos de presença), os horários das aulas e o relatório final.\n\nEsta acção não pode ser desfeita. Antes de apagar, será descarregado um ficheiro de cópia com o histórico.\n\nContinuar?"))return;
+ if(!confirm("Vai apagar TODAS as aulas acumuladas ("+ds.length+" aula(s), "+nM+" registos de presença), os horários das aulas, a localização da sala e o relatório final.\n\nEsta acção não pode ser desfeita. Antes de apagar, será descarregado um ficheiro de cópia com o histórico.\n\nContinuar?"))return;
  const w=prompt("Para confirmar, escreva: LIMPAR TUDO");
  if((w||"").trim().toUpperCase()!=="LIMPAR TUDO"){cfgSay("Cancelado: o texto de confirmação não coincide. Nada foi apagado.",false);return}
  try{if(ds.length)exportAllCSV()}catch(e){}
@@ -279,17 +311,44 @@ const autoSave=ms=>{clearTimeout(cfgTimer);cfgTimer=setTimeout(()=>saveConfig(tr
  $(id).addEventListener("change",()=>{markDirty();autoSave(400)});
 });
 
+// ---------- Localização da sala (docente) ----------
+const radiusOf=()=>Math.max(5,Math.round(Number($("radius").value)||100));
+function locSay(t,ok){const m=$("locMsg");m.textContent=t;m.className=ok?"ok":"error"}
+async function setLocation(){
+ const m=$("locMsg");m.textContent="A obter a sua posição… se o browser pedir, toque em «Permitir».";m.className="note";
+ let pos;
+ try{pos=await getPos()}catch(e){locSay((e&&e.code===1)?"Acesso à localização negado. Permita a localização para este site e tente de novo.":"Não foi possível obter a localização. Ligue o GPS e tente de novo.",false);return}
+ const acc=Math.round(pos.coords.accuracy),raio=radiusOf();
+ try{
+  await setDoc(doc(db,CFG,"atual"),{lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6),radius:raio,locAcc:acc},{merge:true});
+  locSay("Localização da sala guardada (precisão ±"+acc+" m). Raio: "+raio+" m."+(acc>50?" Precisão fraca: repita junto a uma janela ou ao ar livre.":""),acc<=50);
+ }catch(e){locSay(errTxt(e),false)}
+}
+async function clearLocation(){
+ if(!confirm("Remover a verificação de localização? Os estudantes poderão marcar presença de qualquer sítio."))return;
+ try{await setDoc(doc(db,CFG,"atual"),{lat:null,lng:null,radius:null,locAcc:null},{merge:true});locSay("Verificação de localização removida.",true)}
+ catch(e){locSay(errTxt(e),false)}
+}
+$("radius").addEventListener("change",async()=>{
+ const L=configs.atual;if(!(L&&typeof L.lat==="number"))return;
+ try{await setDoc(doc(db,CFG,"atual"),{radius:radiusOf()},{merge:true});locSay("Raio actualizado para "+radiusOf()+" m.",true)}catch(e){locSay(errTxt(e),false)}
+});
+
 // ---------- Visualização ----------
 function renderHistory(){
  if(!loggedIn)return;
  const d=$("historyDate").value,q=$("search").value.toLowerCase(),ds=classDates(),ae=document.activeElement,c=configs[d]||{};
  if(!cfgDirty){$("startTime").value=c.start||"";$("tol").value=c.tol??0}
+ const L=configs.atual;
+ if(L&&typeof L.lat==="number"){$("locState").textContent="Localização da sala definida. Raio permitido: "+(Number(L.radius)||100)+" m.";if(ae!==$("radius"))$("radius").value=Number(L.radius)||100}
+ else $("locState").textContent="Localização da sala NÃO definida: os estudantes podem marcar presença de qualquer sítio.";
  let p=0,l=0,a=0,html="";
  STUDENTS.forEach(s=>{
   const r=marks[d+"_"+s.id],st=stateOf(s.id,d),cu=cum(s.id,d,ds);
   if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++;
   if(!s.name.toLowerCase().includes(q))return;
-  html+=`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${isMarked(r)?"Sim":"—"}</td><td>${isMarked(r)?srvTime(r)||"—":"—"}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td>${cu.n}</td><td>${cu.part}</td><td>${cu.p}</td><td>${cu.l}</td><td>${cu.a}</td><td><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button class="orange" onclick="setTeacher(${s.id},'Atrasado')">Atrasado</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button><button class="danger" onclick="clearStudentAll(${s.id})">Limpar acum.</button></td></tr>`;
+  const dist=(isMarked(r)&&typeof r.dist==="number")?r.dist+" m":"—";
+  html+=`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${isMarked(r)?"Sim":"—"}</td><td>${isMarked(r)?srvTime(r)||"—":"—"}</td><td>${dist}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td>${cu.n}</td><td>${cu.part}</td><td>${cu.p}</td><td>${cu.l}</td><td>${cu.a}</td><td class="act"><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button class="orange" onclick="setTeacher(${s.id},'Atrasado')">Atrasado</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button></td></tr>`;
  });
  $("tbody").innerHTML=html;$("total").textContent=STUDENTS.length;$("present").textContent=p;$("late").textContent=l;$("absent").textContent=a;
  renderClassSelect();renderSummary();
@@ -317,8 +376,8 @@ function downloadCSV(rows,name){
  const csv="\ufeff"+"sep=;\r\n"+rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(";")).join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();
 }
-const HEAD=["Nº","Estudante","Data","Hora (servidor)","Marcou presença","Estado","Aulas dadas (acum.)","Aulas participadas (acum.)","Presenças (acum.)","Atrasos (acum.)","Ausências (acum.)"];
-function rowFor(s,d,ds){const r=marks[d+"_"+s.id],c=cum(s.id,d,ds);return[s.id,s.name,d,isMarked(r)?srvTime(r):"",isMarked(r)?"Sim":"Não",stateOf(s.id,d),c.n,c.part,c.p,c.l,c.a]}
+const HEAD=["Nº","Estudante","Data","Hora (servidor)","Distância da sala (m)","Marcou presença","Estado","Aulas dadas (acum.)","Aulas participadas (acum.)","Presenças (acum.)","Atrasos (acum.)","Ausências (acum.)"];
+function rowFor(s,d,ds){const r=marks[d+"_"+s.id],c=cum(s.id,d,ds);return[s.id,s.name,d,isMarked(r)?srvTime(r):"",(isMarked(r)&&typeof r.dist==="number")?r.dist:"",isMarked(r)?"Sim":"Não",stateOf(s.id,d),c.n,c.part,c.p,c.l,c.a]}
 function exportDateCSV(){const d=$("historyDate").value,ds=classDates(),rows=[HEAD];STUDENTS.forEach(s=>rows.push(rowFor(s,d,ds)));downloadCSV(rows,"presenca_"+d+".csv")}
 function exportAllCSV(){const ds=classDates(),rows=[HEAD];ds.forEach(d=>STUDENTS.forEach(s=>rows.push(rowFor(s,d,ds))));downloadCSV(rows,"historico_presencas.csv")}
 function exportSummaryCSV(){const rows=[["Nº","Estudante","Aulas dadas","Aulas participadas","Presenças","Atrasos","Ausências","Assiduidade (%)"]];summary().forEach(r=>rows.push([r.s.id,r.s.name,r.n,r.part,r.p,r.l,r.a,r.pct]));downloadCSV(rows,"resumo_presencas.csv")}
@@ -352,5 +411,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{clearStudentAll,clearAll,studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{setLocation,clearLocation,clearStudentAll,clearAll,studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
