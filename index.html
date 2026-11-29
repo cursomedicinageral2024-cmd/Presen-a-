@@ -103,8 +103,10 @@ const tick=()=>{
  $("date").value=curDate();$("time").value=curTime();
  $("startShow").value=atualOk()&&atual.start?atual.start:"";
  $("tolShow").value=atualOk()&&atual.start?String(Number(atual.tol)||0):"";
- $("stuInfo").textContent=atualErr?"Sem permissão para receber o horário do docente.":(atualOk()&&atual.date!==today()?"Data definida pelo docente.":"");
-};tick();setInterval(tick,20000);
+ const aberta=!!(atualOk()&&atual.start);
+ $("stuInfo").textContent=atualErr?"Sem permissão para receber o horário do docente.":(!aberta?"Aguarde: o docente ainda não marcou a hora de início da aula. A presença só abre depois disso.":(atual.date!==today()?"Data definida pelo docente.":""));
+ if(!busy)$("markBtn").disabled=!aberta;
+};let busy=false;tick();setInterval(tick,20000);
 try{onSnapshot(doc(db,"config","atual"),sn=>{atualErr=false;atual=sn.exists()?sn.data():null;tick()},()=>{atualErr=true;tick()})}catch(e){}
 $("historyDate").value=today();
 STUDENTS.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.id+" — "+s.name;$("studentSelect").appendChild(o)});
@@ -138,9 +140,10 @@ function markedLocal(){try{return JSON.parse(localStorage.getItem(LSK)||"{}")}ca
 function rememberMark(key,t){try{const o=markedLocal();o[key]=t;localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}}
 async function markAttendance(){
  const id=Number($("studentSelect").value),msg=$("studentMsg");
+ if(!(atualOk()&&atual.start)){msg.textContent="Ainda não pode marcar presença: o docente ainda não marcou a hora de início da aula.";msg.className="error";return}
  if(!id){alert("Selecione o estudante.");return}
  const d=curDate(),t=curTime(),key=d+"_"+id,nome=STUDENTS.find(s=>s.id===id).name;
- $("markBtn").disabled=true;
+ busy=true;$("markBtn").disabled=true;
  try{
   await setDoc(doc(db,COL,key),{studentId:id,date:d,time:t,studentStatus:"Presente",teacherStatus:"Pendente",createdAt:serverTimestamp()});
   rememberMark(key,t);
@@ -149,10 +152,10 @@ async function markAttendance(){
  }catch(e){
   if(e.code==="permission-denied"){
    rememberMark(key,t);
-   msg.textContent=nome+" já marcou presença hoje. Não é possível marcar duas vezes.";msg.className="error";$("studentSelect").value="";
+   msg.textContent=nome+" já tem presença registada nesta aula. Se o docente limpou o registo, recarregue a página e tente de novo.";msg.className="error";$("studentSelect").value="";
   }else{msg.textContent="Erro: "+e.message;msg.className="error"}
  }
- $("markBtn").disabled=false;
+ busy=false;tick();
 }
 
 // ---------- Login docente ----------
@@ -229,6 +232,17 @@ async function clearRecord(id){
   cfgSay("Registo de "+nome+" ("+d+") limpo.",true);
  }catch(e){cfgSay(errTxt(e),false)}
 }
+async function clearStudentAll(id){
+ const nome=(STUDENTS.find(x=>x.id===id)||{}).name||("nº "+id);
+ const keys=Object.keys(marks).filter(k=>marks[k]&&Number(marks[k].studentId)===id);
+ if(!keys.length){cfgSay("Não há registos acumulados de "+nome+" para limpar.",false);return}
+ if(!confirm("Limpar TODAS as aulas acumuladas de "+nome+" ("+keys.length+" registo(s))?\n\nFica sem presenças, atrasos e ausências registados, e poderá marcar presença de novo em todas as aulas."))return;
+ try{
+  for(let i=0;i<keys.length;i+=400){const b=writeBatch(db);keys.slice(i,i+400).forEach(k=>b.delete(doc(db,COL,k)));await b.commit()}
+  try{const o=markedLocal();keys.forEach(k=>delete o[k]);localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}
+  cfgSay("Acumulado de "+nome+" limpo ("+keys.length+" registo(s)). Já pode marcar presença de novo.",true);
+ }catch(e){cfgSay(errTxt(e),false)}
+}
 async function clearAll(){
  const ds=classDates(),nM=Object.keys(marks).length,nC=Object.keys(configs).length,nR=Object.keys(rels).length;
  if(!nM&&!nC&&!nR){cfgSay("Não há nada para limpar.",false);return}
@@ -275,7 +289,7 @@ function renderHistory(){
   const r=marks[d+"_"+s.id],st=stateOf(s.id,d),cu=cum(s.id,d,ds);
   if(st==="Presente")p++;else if(st==="Atrasado")l++;else a++;
   if(!s.name.toLowerCase().includes(q))return;
-  html+=`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${isMarked(r)?"Sim":"—"}</td><td>${isMarked(r)?srvTime(r)||"—":"—"}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td>${cu.n}</td><td>${cu.part}</td><td>${cu.p}</td><td>${cu.l}</td><td>${cu.a}</td><td><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button class="orange" onclick="setTeacher(${s.id},'Atrasado')">Atrasado</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button></td></tr>`;
+  html+=`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${isMarked(r)?"Sim":"—"}</td><td>${isMarked(r)?srvTime(r)||"—":"—"}</td><td><span class="badge ${st.toLowerCase()}">${st}</span></td><td>${cu.n}</td><td>${cu.part}</td><td>${cu.p}</td><td>${cu.l}</td><td>${cu.a}</td><td><button onclick="setTeacher(${s.id},'Presente')">Presente</button><button class="orange" onclick="setTeacher(${s.id},'Atrasado')">Atrasado</button><button class="danger" onclick="setTeacher(${s.id},'Ausente')">Ausente</button><button class="secondary" onclick="clearRecord(${s.id})">Limpar</button><button class="danger" onclick="clearStudentAll(${s.id})">Limpar acum.</button></td></tr>`;
  });
  $("tbody").innerHTML=html;$("total").textContent=STUDENTS.length;$("present").textContent=p;$("late").textContent=l;$("absent").textContent=a;
  renderClassSelect();renderSummary();
@@ -338,5 +352,5 @@ function exportFinalCSV(){
  downloadCSV(rows,"relatorio_final_semestre.csv");
 }
 
-Object.assign(window,{clearAll,studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
+Object.assign(window,{clearStudentAll,clearAll,studentUnlock,showTab,markAttendance,clearMsg,login,logout,setTeacher,clearRecord,saveConfig,renderHistory,pickDate,pickClass,exportDateCSV,exportAllCSV,exportSummaryCSV,generateFinal,exportFinalCSV});
 </script></body></html>
